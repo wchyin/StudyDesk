@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>日程日历 · 学习工作台</title>
+  <link rel="stylesheet" href="calendar.css" />
+  <body>
+    <div id="authGate" class="authGate" hidden>
+      <div class="authCard">
+        <h2>个人日程需要登录后查看</h2>
+        <p id="authMsg">日程安排仅对你本人可见，请先返回工作台登录个人账号。</p>
+        <a class="btn" href="/">← 返回学习工作台</a>
+      </div>
+    </div>
+
+    <div id="app" class="app" hidden>
+      <header class="calTop">
+        <div class="calTopLeft">
+          <a class="backBtn" href="/">← 工作台</a>
+          <div class="navGroup">
+            <button type="button" id="prevBtn" class="iconBtn" aria-label="上一周期">‹</button>
+            <button type="button" id="todayBtn" class="ghostBtn">今天</button>
+            <button type="button" id="nextBtn" class="iconBtn" aria-label="下一周期">›</button>
+          </div>
+          <h1 id="rangeTitle" class="rangeTitle"></h1>
+        </div>
+
+        <div class="viewSeg" role="tablist" aria-label="日历视图">
+          <button type="button" id="viewWeek" data-view="week" role="tab">周视图</button>
+          <button type="button" id="viewMonth" data-view="month" role="tab">月视图</button>
+          <button type="button" id="viewDay" data-view="day" role="tab">日视图</button>
+        </div>
+
+        <div class="calTopRight">
+          <button type="button" id="sideToggle" class="ghostBtn mobileOnly" aria-expanded="false">
+            月历 / 待办
+          </button>
+          <span id="calSyncState" class="syncState"></span>
+          <button type="button" id="calSyncBtn" class="pillBtn">刷新</button>
+          <button type="button" id="newEventBtn" class="btn">＋ 新建日程</button>
+        </div>
+      </header>
+
+      <div class="calShell">
+        <aside id="sidebar" class="calSide">
+          <div class="sideBlock">
+            <div class="miniHead">
+              <b id="miniTitle"></b>
+              <div class="miniNav">
+                <button type="button" id="miniPrev" aria-label="上个月">‹</button>
+                <button type="button" id="miniNext" aria-label="下个月">›</button>
+              </div>
+            </div>
+            <div class="miniWeekdays">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span
+              ><span>日</span>
+            </div>
+            <div id="miniDays" class="miniDays"></div>
+          </div>
+
+          <div id="sideOverdue" class="sideBlock overdueCard" hidden></div>
+
+          <div class="sideBlock">
+            <div class="sideHead">
+              <span class="sideTitle">待安排（未设日期）</span>
+              <button type="button" id="addUnsched" class="miniAdd" title="添加未排期待办">＋</button>
+            </div>
+            <div id="poolList" class="poolList"></div>
+          </div>
+
+          <div class="sideBlock">
+            <div class="sideHead">
+              <span class="sideTitle">课程筛选</span>
+              <button type="button" id="clearFilter" class="miniAdd" hidden>全部</button>
+            </div>
+            <div id="courseLegend" class="legendList"></div>
+          </div>
+        </aside>
+
+        <main id="canvas" class="calMain"></main>
+      </div>
+    </div>
+
+    <dialog id="eventModal">
+      <form id="eventForm">
+        <div class="mRow">
+          <h2 id="modalHeading">新建日程</h2>
+          <button type="button" id="modalClose" class="closeBtn" aria-label="关闭">✕</button>
+        </div>
+        <label
+          >事项内容
+          <input id="evName" required maxlength="80" placeholder="例如：整理期中复习提纲" />
+        </label>
+        <label
+          >所属课程
+          <select id="evCourse"></select>
+        </label>
+        <label
+          >日期（选填，留空存入待安排池）
+          <input id="evDate" type="date" />
+        </label>
+        <div class="quickRow">
+          <button type="button" class="quickBtn" data-day="0">今天</button>
+          <button type="button" class="quickBtn" data-day="1">明天</button>
+          <button type="button" class="quickBtn" data-day="focus">当前选中日</button>
+          <button type="button" class="quickBtn" data-day="clear">不设日期</button>
+        </div>
+        <div class="timePair">
+          <label
+            >开始时间（选填）
+            <input id="evStart" type="time" />
+          </label>
+          <label
+            >结束时间（选填）
+            <input id="evEnd" type="time" />
+          </label>
+        </div>
+        <div class="quickRow">
+          <button type="button" class="quickBtn" data-dur="30">+30分</button>
+          <button type="button" class="quickBtn" data-dur="60">+1小时</button>
+          <button type="button" class="quickBtn" data-dur="120">+2小时</button>
+          <button type="button" class="quickBtn" data-dur="clear">不限时段（全天）</button>
+        </div>
+        <label
+          >备注（选填）
+          <textarea
+            id="evNote"
+            rows="2"
+            maxlength="200"
+            placeholder="例如：教室、章节、题号或重点"
+          ></textarea>
+        </label>
+        <label id="evDoneWrap" class="doneCheck" hidden>
+          <input id="evDone" type="checkbox" />
+          <span>已完成这项日程</span>
+        </label>
+        <div class="mRow mFoot">
+          <button type="button" id="evDelete" class="dangerBtn">删除</button>
+          <button type="submit" class="btn">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/calendar.js"></script>
+  </body>
+</html>

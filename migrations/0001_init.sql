@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS attempts (client TEXT PRIMARY KEY, bucket INTEGER NOT NULL, failures INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS courses (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS exams (
+  id TEXT PRIMARY KEY, course TEXT NOT NULL REFERENCES courses(id), name TEXT NOT NULL,
+  date TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, room TEXT NOT NULL,
+  shared INTEGER NOT NULL DEFAULT 0, showRoom INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY, course TEXT REFERENCES courses(id), name TEXT NOT NULL,
+  date TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, note TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS notes (
+  id TEXT PRIMARY KEY, course TEXT NOT NULL REFERENCES courses(id),
+  name TEXT NOT NULL, content TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS resources (
+  id TEXT PRIMARY KEY, course TEXT NOT NULL REFERENCES courses(id),
+  name TEXT NOT NULL, kind TEXT NOT NULL, content TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS daily (
+  id TEXT PRIMARY KEY, content TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS exams_by_course ON exams(course);
+CREATE INDEX IF NOT EXISTS tasks_by_course ON tasks(course);
+CREATE INDEX IF NOT EXISTS notes_by_course ON notes(course);
+CREATE INDEX IF NOT EXISTS links_by_course ON resources(course);
+
+-- Revoking a course also clears its previous sharing choices.
+CREATE TRIGGER IF NOT EXISTS revoke_course AFTER UPDATE OF shared ON courses
+WHEN NEW.shared=0 AND OLD.shared=1 BEGIN
+  UPDATE exams SET shared=0,showRoom=0,rev=rev+1 WHERE course=NEW.id AND shared=1;
+  UPDATE resources SET shared=0,rev=rev+1 WHERE course=NEW.id AND shared=1;
+END;
+
+CREATE TABLE IF NOT EXISTS scores (
+  id TEXT PRIMARY KEY, resource TEXT NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+  created INTEGER NOT NULL, points INTEGER NOT NULL, total INTEGER NOT NULL, answers TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS scores_by_resource ON scores(resource,created);

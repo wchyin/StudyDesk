@@ -1,0 +1,298 @@
+section > img {
+  position: absolute;
+  right: 3%;
+  top: 0;
+  height: 100%;
+  max-width: 44%;
+}
+header b,
+nav button {
+  white-space: nowrap;
+}
+nav {
+  flex-wrap: wrap;
+}
+nav button,
+.mini {
+  font-size: 14px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  color: var(--accent);
+}
+nav button:hover,
+.mini:hover {
+  background: var(--accent-soft);
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #76a891;
+}
+#page {
+  margin-top: 16px;
+}
+.row {
+  flex-wrap: wrap;
+}
+.line > div:not(.lineChips) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line button {
+  overflow-wrap: anywhere;
+}
+.line .mini {
+  flex: none !important;
+}
+#list .lineChips small {
+  max-width: 135px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#materials {
+  margin-top: 14px;
+}
+#materials .shelfBody > .line {
+  margin: 0;
+  padding: 11px 0;
+}
+#materials .line button:first-child {
+  color: var(--accent);
+  font-weight: 500;
+}
+#materials .pill {
+  margin: 0;
+}
+#auth {
+  max-width: 420px;
+  margin: 32px auto;
+}
+#auth .btn {
+  justify-content: center;
+  width: 100%;
+}
+#auth h2 {
+  margin-bottom: 12px;
+}
+#modal {
+  width: min(510px, 94%);
+  max-height: 92dvh;
+}
+#modal.wide {
+  width: min(820px, 96%);
+}
+#modal h2 {
+  max-width: 84%;
+  overflow-wrap: anywhere;
+}
+#modal textarea {
+  resize: vertical;
+  display: block;
+}
+#modal .line label {
+  margin: 0;
+  cursor: pointer;
+}
+#modal .line button {
+  flex: 0 0 auto;
+}
+#modal article {
+  padding: 18px;
+  box-shadow: none;
+  margin: 14px 0;
+}
+#modal .btn {
+  flex: 0 0 auto;
+}
+#modal .stack {
+  margin: 14px 0;
+}
+#modal .code {
+  font:
+    14px/1.6 Consolas,
+    monospace;
+}
+#modal .toggleField {
+  margin: 12px 0;
+}
+#modal .toggleField input {
+  margin: 0;
+}
+#modal .row.controls {
+  justify-content: flex-start;
+}
+#modal .row.controls > * {
+  flex: 1;
+  min-width: 140px;
+}
+#modal .sticky {
+  position: sticky;
+  top: -24px;
+  background: white;
+  padding: 12px 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--line);
+}
+.choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6f9f5;
+  margin: 8px 0;
+  cursor: pointer;
+}
+.choice input {
+  width: auto;
+  flex: none;
+  accent-color: var(--accent);
+}
+.choice:has(:checked) {
+  background: #ddeee4;
+}
+.choice.good {
+  background: #d9efdb;
+}
+.choice.bad {
+  background: #fbe6dc;
+}
+.explain {
+  white-space: pre-wrap;
+  border-left: 3px solid #78a68c;
+  padding: 8px 14px;
+  margin-top: 12px;
+  background: #f3f7ef;
+  overflow-wrap: anywhere;
+}
+.question {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+.reader {
+  border: 0;
+  width: 100%;
+  height: 65dvh;
+}
+.danger,
+.error {
+  color: #a84931;
+  font-size: 14px;
+}
+.error:not(:empty) {
+  margin: 12px 0;
+}
+#syncPanel {
+  margin: 8px 0 12px;
+}
+#courses .line > button {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  header {
+    height: auto;
+    min-height: 68px;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  header b {
+    font-size: 17px;
+    gap: 6px;
+  }
+  nav {
+    gap: 2px;
+  }
+  nav button,
+  nav a {
+    font-size: 13px;
+    padding: 5px;
+  }
+  section > img {
+    height: auto;
+    width: 36%;
+    top: 6px;
+    right: 2px;
+  }
+  section p {
+    max-width: 100%;
+    margin-top: 17px;
+  }
+  #modal {
+    padding: 18px;
+  }
+  #modal .sticky {
+    top: -18px;
+  }
+  #materials .line {
+    flex-wrap: wrap;
+  }
+  #materials .line button:first-child {
+    min-width: 125px;
+  }
+  #list .line small {
+    max-width: 85px;
+  }
+  .line .mini {
+    padding: 4px;
+  }
+}
+@media (max-width: 570px) {
+  header {
+    justify-content: space-between;
+  }
+  header nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  header nav a:first-child,
+  header nav a {
+    display: flex;
+  }
+  header nav #account {
+    margin-left: 0;
+  }
+  #materials .shelfBody > .line {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+  }
+  #materials .line button:first-child {
+    min-width: 0;
+  }
+  #materials .line small {
+    max-width: none;
+  }
+  #materials .line small:not(.badge) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #materials .line .mini {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #materials .privateRow {
+    gap: 4px;
+  }
+  #materials .privateRow .mini {
+    padding: 5px;
+  }
+}
+@media (max-width: 370px) {
+  section > img {
+    top: 19px;
+  }
+  section .dateLine {
+    font-size: 12px;
+  }
+}
+#materials .line > a:first-child {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: var(--accent);
+}
+#materials .line > a:first-child:hover {
+  text-decoration: underline;
+}

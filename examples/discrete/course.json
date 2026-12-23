@@ -1,0 +1,9 @@
+{
+ "id": "discrete",
+ "name": "离散数学",
+ "files": [
+   {"id":"sets", "name":"集合与逻辑 · 讲义", "kind":"html", "file":"lesson.html"},
+   {"id":"unit1", "name":"第一单元 · 随堂练习", "kind":"practice", "file":"practice.json"},
+   {"id":"paper1", "name":"期末模拟卷 A", "kind":"mock", "file":"mock.json"}
+ ]
+}
