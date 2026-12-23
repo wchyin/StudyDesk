@@ -1,40 +1,43 @@
 # 单机运行与服务器部署
 
-[首页](../README.md) · [操作指南](usage.md) · [常见问题](troubleshooting.md)
+[首页](../README.md) · [日常操作与分享](usage.md) · [常见问题](troubleshooting.md)
 
-单机版由 Node.js 24 提供网站和接口，SQLite 保存在本机。无需单独安装 SQLite 或运行 Wrangler。
+单机版直接使用 Node.js 24 提供网页与接口服务，数据保存在本机内置的 SQLite 中，无需单独安装 SQLite 数据库或 Wrangler。
 
-## 本机体验
+## 1. 本机直接运行
 
 ```sh
 git clone https://github.com/wchyin/StudyDesk.git
 cd StudyDesk
 npm run setup
-npm run example
 npm start
 ```
 
-在同一台电脑访问 http://127.0.0.1:8787 。以项目根目录 `.dev.vars` 内的随机密码登录。使用这个地址时请保留 127.0.0.1，改用 localhost 会导致来源检查失败。Ctrl+C 停服。
+在同一台电脑打开 `http://127.0.0.1:8787`，使用项目根目录 `.dev.vars` 中的 `DESK_PASSWORD` 登录。请保留 `127.0.0.1`，改用 `localhost` 会因为与默认 `ORIGIN` 不一致而导致同源校验失败。按 `Ctrl+C` 停止服务。
 
-| 配置 | 默认值 | 用途 |
+### 环境变量一览
+
+可在 `.dev.vars` 或系统环境变量中配置，修改后重启服务生效（切勿把 `.dev.vars` 放进 `web/`）：
+
+| 变量名 | 默认值 | 说明 |
 | --- | --- | --- |
-| DESK_PASSWORD | setup 随机生成 | 私人登录密码，至少 16 位 |
-| HOST | 127.0.0.1 | 监听地址 |
-| PORT | 8787 | 监听端口 |
-| ORIGIN | http://127.0.0.1:8787 | 浏览器访问的源，含协议和必要端口，无路径或末尾斜杠。默认值随 PORT 调整 |
-| DATA_DIR | private | 数据库目录，需可写 |
-| DATABASE_MATERIALS | 1 | 设为 0 可隐藏数据库资料并禁用网页入库，本地文件仍可用 |
+| `DESK_PASSWORD` | `setup` 随机生成 | 站点登录密码，至少 16 位字符 |
+| `HOST` | `127.0.0.1` | 监听地址 |
+| `PORT` | `8787` | 监听端口 |
+| `ORIGIN` | `http://127.0.0.1:<PORT>` | 浏览器实际访问的源（含协议、域名及非默认端口，不含路径与末尾斜杠） |
+| `DATA_DIR` | `private` | SQLite 数据目录，服务进程需具备读写权限 |
+| `DATABASE_MATERIALS` | `1` | 设为 `0` 时关闭网页在线资料入库并隐藏数据库资料，本地 `courses/` 仍可用 |
 
-可编辑 `.dev.vars` 或使用进程环境变量，修改后重启。不要把 `.dev.vars` 放入 web。
+## 2. Linux 服务器部署示例
 
-## Linux 服务器示例
+以下示例假定代码位于 `/opt/StudyDesk`，已安装 Node.js 24（用 `command -v node` 核对路径），并以具备项目读取权限的专用用户 `studydesk` 运行。将个人课程复制到服务器的 `courses/` 后，先执行 `npm run check:content` 验证清单。
 
-以下假定项目位于 `/opt/StudyDesk`，已安装 Node.js 24，使用具有项目读取权限的专用用户 `studydesk`。确认 `command -v node` 输出与启动命令一致。将自己的课程源文件复制到服务器的 `courses/`，运行 `npm run check:content`。
+### 创建私有环境配置文件
 
-将运行配置放到服务器私有位置，例如 `/etc/studydesk.env`，限制读取权限。示例中的域名与密码必须替换。
+将配置写入 `/etc/studydesk.env`，并将权限限制为仅服务用户可读（例如 `chmod 600`），务必替换示例域名和密码：
 
 ```dotenv
-DESK_PASSWORD=替换为独立的强随机密码
+DESK_PASSWORD=替换为独立的至少16位强随机密码
 ORIGIN=https://study.example.org
 HOST=127.0.0.1
 PORT=8787
@@ -42,7 +45,9 @@ DATA_DIR=/var/lib/studydesk
 DATABASE_MATERIALS=1
 ```
 
-使用 systemd 的机器可创建 `/etc/systemd/system/studydesk.service`。
+### 配置 systemd 托管
+
+创建 `/etc/systemd/system/studydesk.service`：
 
 ```ini
 [Unit]
@@ -61,13 +66,17 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
+启用并检查服务状态：
+
 ```sh
 sudo systemctl daemon-reload
 sudo systemctl enable --now studydesk
 sudo systemctl status studydesk
 ```
 
-通过 HTTPS 反向代理转发到 `127.0.0.1:8787`。例如使用已配置 DNS 的 Caddy，在 Caddyfile 中为你的域名添加站点。
+### 配置 HTTPS 反向代理
+
+用反向代理将公网 HTTPS 流量转发至 `127.0.0.1:8787`。以已配置 DNS 的 Caddy 为例，在 `Caddyfile` 中加入：
 
 ```caddyfile
 study.example.org {
@@ -75,10 +84,17 @@ study.example.org {
 }
 ```
 
-不要在代理中开放项目根目录或缓存 `/api/*`。当前单机版按直连地址限制登录尝试，反向代理后的访客可能共用这一限额。访问公网地址测试登录、保存、刷新和无痕窗口隐私。
+**代理配置注意事项**：
 
-## 备份、恢复和更新
+- 严禁对外暴露项目根目录，也不要缓存 `/api/*` 响应。
+- 单机版按直连来源地址（`req.socket.remoteAddress`）统计登录失败次数；经本机反向代理转发后，不同访客可能共用同一 15 分钟限速额度。
+- 上线后请用公网域名测试登录、保存、刷新以及无痕窗口下的 `/?share` 隐私隔离。
 
-1. 停止服务后复制整个 DATA_DIR，保留 `desk.sqlite` 及可能存在的 WAL 等配套文件。同时备份 `courses/` 和环境配置。将副本保存在 Git 工作目录之外。
-2. 恢复前先保留当前目录，复制备份到新的 DATA_DIR，检查服务用户读写权限。用同一版本程序启动并核对课程、任务、成绩、公开页。
-3. 仅修改讲义时重开资料即可。更新代码前先备份，运行 `npm test`，重启并查看服务日志。单机与 D1 没有自动同步，换部署方式时不要直接假设原数据已经迁入。
+## 3. 备份、恢复与升级
+
+1. **备份**：先停止服务，再完整复制 `DATA_DIR`（需一并保留 `desk.sqlite` 及可能存在的 `-wal`、`-shm` 配套文件），同时备份 `courses/` 与环境配置文件。备份副本请存放在 Git 工作目录之外。
+2. **恢复**：先保留现有目录作为回退点，将备份还原到新的 `DATA_DIR`，确认服务用户有读写权限。用对应版本代码启动后，核对课程、任务、成绩与公开页。
+3. **更新**：
+   - 仅更新 `courses/` 中的讲义或题库时，保存后直接在浏览器刷新并重开资料即可，无需重启服务。
+   - 升级程序代码前先备份，拉取新代码后运行 `npm test`，再重启服务并查看日志。
+   - 单机 SQLite 与 Cloudflare D1 之间没有自动同步，切换部署方式不会自动迁移原有个人数据。

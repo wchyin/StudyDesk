@@ -1,5 +1,5 @@
 import { api, publicData } from './api.js';
-import { titles, template, promptFor } from './templates.js';
+import { titles } from './templates.js';
 import { readHTML } from './reader.js';
 
 const $ = (id) => document.getElementById(id);
@@ -179,49 +179,33 @@ async function edit(table, item = {}, course = '') {
     for (const [k, v] of Object.entries(titles)) kind.add(new Option(v, k));
     kind.value = item.kind || 'html';
     kind.disabled = !!item.id;
-    const content = field(
-      'content',
-      '内容 · 可直接粘贴或从文件导入',
-      'textarea',
-      template(kind.value),
-      true,
-    );
+    const content = field('content', '正文', 'textarea', '', true);
     content.className = 'code';
     content.spellcheck = false;
-    let prev = kind.value;
-    kind.onchange = () => {
-      if (
-        content.value &&
-        content.value !== template(prev) &&
-        !confirm('切换类型将替换当前内容，继续？')
-      ) {
-        kind.value = prev;
-        return;
-      }
-      prev = kind.value;
-      content.value = template(prev);
-    };
     const file = el('input');
     file.type = 'file';
-    file.accept = '.html,.htm,.json,.txt';
     file.hidden = true;
-    file.onchange = async () => {
-      if (file.files[0]) content.value = await file.files[0].text();
+    const hint = el('small');
+    kind.onchange = () => {
+      const html = kind.value === 'html';
+      file.accept = html ? '.html,.htm,.txt' : '.json,.txt';
+      hint.textContent = html
+        ? '可直接写 HTML 正文。阅读时只保留支持的标签和文字。'
+        : '使用题库 JSON，答案序号从 0 开始。' +
+          (kind.value === 'mock' ? '模拟卷还需要时长 minutes。' : '');
     };
-    form.append(
-      file,
-      row(
-        btn('导入文件', () => file.click()),
-        btn('复制 AI 提示词', async () => {
-          await navigator.clipboard.writeText(promptFor(kind.value));
-          alert('已复制，粘贴给 AI 后补充课程主题即可。');
-        }),
-        btn('载入示例', () => {
-          if (confirm('替换为示例内容？')) content.value = template(kind.value);
-        }),
-      ),
-    );
-    form.append(el('small', '讲义支持基础 HTML。练习和模拟卷使用 JSON，答案序号从 0 开始。'));
+    kind.onchange();
+    file.onchange = async () => {
+      const selected = file.files[0];
+      file.value = '';
+      if (!selected || (content.value && !confirm('用文件内容替换当前正文？'))) return;
+      try {
+        content.value = await selected.text();
+      } catch {
+        error.textContent = '文件读取失败，请重新选择。';
+      }
+    };
+    form.append(file, row(btn('导入文件', () => file.click()), hint));
   }
   if (table === 'courses') {
     field('shared', '公开课程名称（考试与资料需分别勾选）', 'checkbox');
@@ -374,42 +358,32 @@ function taskList() {
 async function openLesson(item) {
   const r = guest ? await publicData(item.id) : await api('read', { id: item.id });
   const body = popup(r.name, true);
-  readHTML(body, r.content);
+  await readHTML(body, r.content);
 }
 function fileGuide(c) {
-  const body = popup('本地课程资料');
-  const first = data.resources.find((r) => r.path && r.course === c.id);
-  const folder = first ? first.path.replace(/[^/\\]+$/, '') : 'courses/' + c.id + '/';
-  const spec = JSON.stringify(
-    {
-      id: c.id,
-      name: c.name,
-      files: [{ id: 'intro', kind: 'html', file: 'intro.html', name: '第一讲' }],
-    },
-    null,
-    2,
-  );
-  body.append(
-    el(
-      'p',
-      '在项目中编辑 ' + folder + 'course.json 并将资料放在同一目录。已有清单请追加条目。',
-      'question',
-    ),
-    el('pre', spec, 'explain'),
-    el(
-      'p',
-      '单机版刷新即可。Cloudflare 请先执行 npm run check:content，检查无误后执行 npm run deploy。',
-      'stack',
-    ),
-  );
-  for (const [kind, label] of Object.entries(titles)) {
+  const body = popup(c.name + ' · 本地资料');
+  const source = data.resources.find((r) => r.course === c.id && r.path);
+  const path = c.manifest || (source
+    ? source.path.replace(/[^/\\]+$/, 'course.json')
+    : 'courses/' + c.id + '/course.json');
+  body.append(el('p', c.local ? '课程清单' : '建议保存位置', 'question'), el('pre', path, 'explain'));
+  if (c.local) {
+    body.append(el('p', '修改同目录下的源文件。新增或移动资料时，同步更新清单。', 'stack'));
+  } else {
     body.append(
-      btn('复制' + label + '的 AI 提示词', async () => {
-        await navigator.clipboard.writeText(promptFor(kind));
-        alert('已复制');
-      }),
+      el('p', '使用这门课的 ID 关联本地文件。已有清单时请保留原文件。', 'stack'),
+      el('pre', c.id, 'explain'),
+      btn('下载空白清单', () => {
+        const json = JSON.stringify({ id: c.id, name: c.name, files: [] }, null, 2);
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        const a = link('course.json', url);
+        a.download = 'course.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, 'softBtn'),
     );
   }
+  body.append(el('small', '单机版保存后刷新即可。Cloudflare 站点需要重新构建并发布。'));
 }
 function fileSettings(c, r) {
   const body = popup('本地资料设置');

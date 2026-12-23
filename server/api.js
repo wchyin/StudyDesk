@@ -78,6 +78,7 @@ async function catalog(db, guest, library) {
       data.courses.push(saved);
     }
     saved.local = true;
+    saved.manifest = course.manifest;
   }
   const existing = new Set(data.resources.map((r) => r.id));
   const missing = Object.values(library.files).filter((item) => !existing.has(item.id));

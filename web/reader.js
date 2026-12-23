@@ -1,7 +1,16 @@
 import { parseQuiz, grade, correct } from './quiz-model.js';
 import { api } from './api.js';
+import {
+  KATEX_CSS,
+  hasMath,
+  hasMathInTree,
+  ensureKaTeXStyles,
+  loadKaTeX,
+  appendMathText,
+  renderMathInTree,
+} from './math.js';
 
-export function readHTML(root, content) {
+export async function readHTML(root, content) {
   // Rebuild an inert document from allowed tags and text only.
   const source = document.createElement('template');
   source.innerHTML = content;
@@ -22,12 +31,23 @@ export function readHTML(root, content) {
   }
   const doc = document.createElement('div');
   for (const child of source.content.childNodes) copy(child, doc);
+  let katex = null;
+  if (hasMathInTree(doc)) {
+    katex = await loadKaTeX().catch(() => null);
+    if (!root.isConnected) return;
+  }
+  const hasRenderedMath = renderMathInTree(doc, katex);
   const frame = document.createElement('iframe');
   frame.title = '阅读讲义';
   frame.className = 'reader';
   frame.setAttribute('sandbox', '');
+  const mathStyle = hasRenderedMath
+    ? '<link rel=stylesheet href="' + location.origin + KATEX_CSS + '">'
+    : '';
   frame.srcdoc =
-    '<meta charset=utf-8><style>body{font:17px/1.85 system-ui;color:#203e36;overflow-wrap:anywhere;margin:18px}h1,h2{line-height:1.4}blockquote,pre,details{margin:16px 0;padding:16px;background:#f1f6ef;border-radius:12px}pre{white-space:pre-wrap}summary{cursor:pointer}table{border-collapse:collapse}td,th{border:1px solid #c6d9c9;padding:8px}</style>' +
+    '<meta charset=utf-8>' +
+    mathStyle +
+    '<style>body{font:17px/1.85 system-ui;color:#203e36;overflow-wrap:anywhere;margin:18px}h1,h2{line-height:1.4}blockquote,pre,details{margin:16px 0;padding:16px;background:#f1f6ef;border-radius:12px}pre{white-space:pre-wrap}summary{cursor:pointer}table{border-collapse:collapse}td,th{border:1px solid #c6d9c9;padding:8px}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}</style>' +
     doc.innerHTML;
   root.append(frame);
 }
@@ -35,6 +55,14 @@ export function readHTML(root, content) {
 export function quiz(root, r, guest) {
   const { questions, minutes } = parseQuiz(r.content, r.kind);
   const mock = r.kind === 'mock';
+  const needsMath = questions.some(
+    (q) => hasMath(q.stem) || hasMath(q.explanation) || q.options.some(hasMath),
+  );
+  let katexReady = null;
+  if (needsMath) {
+    ensureKaTeXStyles();
+    katexReady = loadKaTeX().catch(() => null);
+  }
   let timer,
     active = false;
   const warn = (e) => {
@@ -82,7 +110,10 @@ export function quiz(root, r, guest) {
             (!chapter.value || questions[i].chapter === chapter.value) &&
             (!topic.value || questions[i].topic === topic.value),
         );
-    const start = button('开始考试', () => play(selected()));
+    const start = button('开始考试', async () => {
+      start.disabled = true;
+      await play(selected());
+    });
     if (!mock) {
       fill(
         chapter,
@@ -111,7 +142,8 @@ export function quiz(root, r, guest) {
       ),
     );
   }
-  function play(ids) {
+  async function play(ids) {
+    const katex = katexReady ? await katexReady : null;
     active = true;
     window.addEventListener('beforeunload', warn);
     root.className = 'playing';
@@ -145,16 +177,20 @@ export function quiz(root, r, guest) {
       jump.ariaLabel = '跳至第 ' + (n + 1) + ' 题';
       jumps.push(jump);
       sheet.append(jump);
+      const stemEl = el('p', '', 'question');
+      stemEl.append(n + 1 + '. ');
+      appendMathText(stemEl, q.stem, katex, true);
       box.append(
         el(
           'small',
           (multi ? '多选' : '单选') + ' · ' + q.points + ' 分' + (mock ? '' : ' · ' + q.topic),
         ),
-        el('p', n + 1 + '. ' + q.stem, 'question'),
+        stemEl,
       );
       const inputs = q.options.map((opt, k) => {
         const label = el('label', '', 'choice'),
-          input = el('input');
+          input = el('input'),
+          optText = el('span');
         input.type = multi ? 'checkbox' : 'radio';
         input.name = 'q' + i;
         input.onchange = () => {
@@ -162,7 +198,9 @@ export function quiz(root, r, guest) {
           jump.classList.toggle('answered', !!answers[i].length);
           update();
         };
-        label.append(input, String.fromCharCode(65 + k) + '. ' + opt);
+        optText.append(String.fromCharCode(65 + k) + '. ');
+        appendMathText(optText, opt, katex, false);
+        label.append(input, optText);
         box.append(label);
         return input;
       });
@@ -177,17 +215,15 @@ export function quiz(root, r, guest) {
           else if (x.checked) x.parentElement.classList.add('bad');
         });
         const key = q.answer.map((j) => String.fromCharCode(65 + j)).join('、');
-        box.append(
-          el(
-            'p',
-            (correct(q, answers[i]) ? '答对了' : answers[i].length ? '回答有误' : '未作答') +
-              ' · 答案 ' +
-              key +
-              '\n' +
-              q.explanation,
-            'explain',
-          ),
+        const expEl = el('p', '', 'explain');
+        expEl.append(
+          (correct(q, answers[i]) ? '答对了' : answers[i].length ? '回答有误' : '未作答') +
+            ' · 答案 ' +
+            key +
+            '\n',
         );
+        appendMathText(expEl, q.explanation, katex, true);
+        box.append(expEl);
         box.querySelector('button')?.remove();
       }
       if (!mock) box.append(button('查看解析', mark));

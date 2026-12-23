@@ -148,6 +148,16 @@ a:focus-visible {
   flex: none;
   accent-color: var(--accent);
 }
+.choice > span {
+  flex: 1;
+  min-width: 0;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 10px 0;
+  padding: 2px 0;
+}
 .choice:has(:checked) {
   background: #ddeee4;
 }

@@ -23,12 +23,16 @@ const db = {
 const port = Number(process.env.PORT || 8787);
 const origin = process.env.ORIGIN || 'http://127.0.0.1:' + port;
 const types = {
-  '.html': 'text/html',
-  '.css': 'text/css',
-  '.js': 'text/javascript',
-  '.svg': 'image/svg+xml',
-  '.json': 'application/json',
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
+const staticOK = (file) =>
+  /^\/[a-z0-9-]+\.(html|css|js|svg|json)$/.test(file) ||
+  /^\/vendor\/katex\/(?:katex\.min\.(?:js|css)|fonts\/KaTeX_[A-Za-z0-9-]+\.woff2)$/.test(file);
 createServer(async (req, res) => {
   try {
     const path = new URL(req.url, origin).pathname;
@@ -78,15 +82,18 @@ createServer(async (req, res) => {
           : path === '/quiz'
             ? '/quiz.html'
             : path;
-    if (!/^\/[a-z0-9-]+\.(html|css|js|svg|json)$/.test(file)) {
+    if (!staticOK(file)) {
       res.writeHead(404).end();
       return;
+    }
+    if (file.startsWith('/vendor/katex/fonts/')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
     }
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
-    res.setHeader('Content-Type', types[extname(file)] + '; charset=utf-8');
+    res.setHeader('Content-Type', types[extname(file)]);
     res.end(readFileSync('web' + file));
   } catch {
     res.writeHead(404).end();

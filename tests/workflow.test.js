@@ -1,18 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { template } from '../web/templates.js';
 import { parseQuiz, grade } from '../web/quiz-model.js';
+import { splitMath, hasMath } from '../web/math.js';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { handle } from '../server/api.js';
 import { scan, readFileItem } from '../server/files.js';
 
+const sample = (kind) => readFileSync('examples/discrete/' + kind + '.json', 'utf8');
+
 test('practice and mock use one schema, including multi-select', () => {
   for (const type of ['mock', 'practice']) {
-    const { questions } = parseQuiz(template(type), type);
+    const { questions } = parseQuiz(sample(type), type);
     assert.deepEqual(grade(questions, [[1], [1, 0], []]), { points: 10, total: 15 });
     assert.throws(() => parseQuiz('{}', type));
   }
+});
+test('math delimiter parsing handles inline, display, escapes, and prices', () => {
+  assert.deepEqual(splitMath('集合 $A \\cap B$ 与 $$\\sum_{i=1}^n i$$'), [
+    { type: 'text', value: '集合 ' },
+    { type: 'math', value: 'A \\cap B', display: false },
+    { type: 'text', value: ' 与 ' },
+    { type: 'math', value: '\\sum_{i=1}^n i', display: true },
+  ]);
+  assert.deepEqual(splitMath('行内 \\(x^2\\) 与块级 \\[\\frac{1}{2}\\]'), [
+    { type: 'text', value: '行内 ' },
+    { type: 'math', value: 'x^2', display: false },
+    { type: 'text', value: ' 与块级 ' },
+    { type: 'math', value: '\\frac{1}{2}', display: true },
+  ]);
+  assert.deepEqual(splitMath('价格 \\$100，求解 $x > 0$'), [
+    { type: 'text', value: '价格 $100，求解 ' },
+    { type: 'math', value: 'x > 0', display: false },
+  ]);
+  assert.deepEqual(splitMath('从 $100 到 $200，求 $x$'), [
+    { type: 'text', value: '从 $100 到 $200，求 ' },
+    { type: 'math', value: 'x', display: false },
+  ]);
+  assert.equal(hasMath('预算 $100 到 $200'), false);
+  assert.equal(hasMath('纯文本 $ a + b $ 与 \\$50'), false);
+  assert.equal(hasMath('未闭合 $$x + 1'), false);
+  assert.equal(hasMath('含公式 $\\alpha + \\beta$'), true);
+  assert.ok(existsSync('web/vendor/katex/katex.min.js'));
+  assert.ok(existsSync('web/vendor/katex/katex.min.css'));
+  assert.ok(existsSync('web/vendor/katex/fonts/KaTeX_Main-Regular.woff2'));
 });
 test('private records, sharing grants, grading and revocation', async () => {
   const sql = new DatabaseSync(':memory:');
@@ -66,7 +97,7 @@ test('private records, sharing grants, grading and revocation', async () => {
     course: 'c',
     name: '练习',
     kind: 'practice',
-    content: template('practice'),
+    content: sample('practice'),
     shared: true,
   };
   await save('resources', item);
@@ -89,7 +120,9 @@ test('private records, sharing grants, grading and revocation', async () => {
   await save('courses', { id: 'c', name: '示例', shared: true, rev: 2 });
   assert.equal((await request('public')).resources.length, 0);
   library = { ...scan('examples'), read: readFileItem, database: false };
-  const files = (await post('load')).resources;
+  const ownerView = await post('load');
+  assert.equal(ownerView.courses.find((c) => c.id === 'discrete').manifest, library.courses[0].manifest);
+  const files = ownerView.resources;
   assert.equal(files.length, 3);
   library.files = Object.fromEntries(Object.entries(library.files).reverse());
   assert.deepEqual((await post('load')).resources.map((x) => x.id), files.map((x) => x.id).reverse());
@@ -102,6 +135,7 @@ test('private records, sharing grants, grading and revocation', async () => {
   await request('public?id=' + local.id, null, 404);
   await save('courses', { id: 'discrete', rev: 1, name: '示例课', shared: true });
   await post('shareFile', { id: local.id, rev: 1, shared: true });
+  assert.ok(!(await request('public')).courses.some((c) => 'manifest' in c));
   const result = await request('public?id=' + local.id);
   assert.equal(JSON.parse(result.content).questions.length, 3);
   assert.ok(!result.path);
